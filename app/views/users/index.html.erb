@@ -1,0 +1,29 @@
+<% content_for :title, "Users · Minimal PM" %>
+
+<div class="page-header">
+  <h1>Users</h1>
+  <%= link_to "New User", new_user_path, class: "btn btn-primary" %>
+</div>
+
+<section class="card">
+  <table class="table" data-testid="users-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Projects</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @users.each do |user| %>
+        <tr>
+          <td><%= link_to user.name, user_path(user) %></td>
+          <td><%= user.email %></td>
+          <td><span class="badge"><%= user.role %></span></td>
+          <td><%= user.projects.size %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>

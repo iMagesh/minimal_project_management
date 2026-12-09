@@ -1,0 +1,67 @@
+<%= form_with model: project, html: { novalidate: true, data: { testid: "project-form" } } do |f| %>
+  <% if project.errors.any? %>
+    <div id="error_explanation" class="error-box" role="alert" data-testid="form-errors">
+      <h2><%= pluralize(project.errors.count, "error") %> prevented this project from being saved:</h2>
+      <ul>
+        <% project.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= f.hidden_field :creator_id %>
+
+  <div class="form-field">
+    <%= f.label :name, "Project Name" %>
+    <%= f.text_field :name, autocomplete: "off", placeholder: "e.g. Apollo" %>
+  </div>
+
+  <fieldset class="checkbox-fieldset">
+    <legend>Members</legend>
+    <p class="hint">
+      Creator: <strong><%= project.creator&.name || current_user&.name || "Unassigned" %></strong>.
+      Pre-checked for new projects; uncheck to test creator exclusion.
+    </p>
+    <div class="checkbox-list" data-testid="members-checkbox-list">
+      <%= f.collection_check_boxes :member_ids, @users, :id, :name do |b| %>
+        <label class="checkbox-item" for="<%= b.object_id %>">
+          <%= b.check_box(id: b.object_id) %>
+          <span><%= b.text %></span>
+          <span class="hint">(<%= b.object.role %>)</span>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <div class="form-field">
+    <%= f.label :project_type, "Project Type" %>
+    <%= f.select :project_type,
+      options_for_select(
+        [
+          [ "Client Billable (client_billable)", "client_billable" ],
+          [ "Internal Sandbox (internal_sandbox)", "internal_sandbox" ],
+          [ "Open Source (open_source)", "open_source" ]
+        ],
+        project.project_type
+      ),
+      { include_blank: "Select project type..." } %>
+  </div>
+
+  <div class="form-field">
+    <%= f.label :estimated_time, "Estimated Time (hours)" %>
+    <%= f.number_field :estimated_time, step: :any, placeholder: "e.g. 24" %>
+  </div>
+
+  <% if project.persisted? %>
+    <div class="form-field">
+      <%= f.label :status, "Status" %>
+      <%= f.select :status, Project::STATUSES.map { |s| [ s.humanize, s ] } %>
+    </div>
+  <% end %>
+
+  <div class="inline-actions">
+    <%= f.submit(project.persisted? ? "Update Project" : "Create Project", class: "btn btn-primary") %>
+    <%= link_to "Cancel", (project.persisted? ? project_path(project) : projects_path), class: "btn" %>
+  </div>
+<% end %>

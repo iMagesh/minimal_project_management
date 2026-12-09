@@ -1,0 +1,41 @@
+<% content_for :title, "New User · Minimal PM" %>
+
+<div class="page-header">
+  <h1>New User</h1>
+  <%= link_to "Back to Users", users_path, class: "btn" %>
+</div>
+
+<section class="card">
+  <%= form_with model: @user, html: { novalidate: true } do |f| %>
+    <% if @user.errors.any? %>
+      <div class="error-box" role="alert">
+        <h2><%= pluralize(@user.errors.count, "error") %> prevented this user from being saved:</h2>
+        <ul>
+          <% @user.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="form-field">
+      <%= f.label :name, "Name" %>
+      <%= f.text_field :name, placeholder: "e.g. Jordan Lee" %>
+    </div>
+
+    <div class="form-field">
+      <%= f.label :email, "Email" %>
+      <%= f.email_field :email, placeholder: "jordan.lee@example.com" %>
+    </div>
+
+    <div class="form-field">
+      <%= f.label :role, "Role" %>
+      <%= f.select :role, [ %w[Member member], %w[Admin admin] ] %>
+    </div>
+
+    <div class="inline-actions">
+      <%= f.submit "Create User", class: "btn btn-primary" %>
+      <%= link_to "Cancel", users_path, class: "btn" %>
+    </div>
+  <% end %>
+</section>

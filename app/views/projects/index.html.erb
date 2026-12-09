@@ -1,0 +1,86 @@
+<% content_for :title, "Projects · Minimal PM" %>
+
+<div class="page-header">
+  <h1>Projects</h1>
+  <div class="inline-actions">
+    <%= link_to "New Project", new_project_path, class: "btn btn-primary" %>
+  </div>
+</div>
+
+<%= render "lookup_bar", projects: @projects, selected_id: nil %>
+
+<% if @ambiguous_matches.any? %>
+  <div class="card error-box" data-testid="ambiguous-lookup-results">
+    <strong>Ambiguous name matches for "<%= @lookup_name %>":</strong>
+    <ul>
+      <% @ambiguous_matches.each do |match| %>
+        <li>
+          <%= link_to "#{match.name} (##{match.id})", project_path(match) %>
+          — <%= match.project_type %>, <%= format_hours(match.estimated_time) %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<section class="card">
+  <% if @projects.empty? %>
+    <p>No projects yet. <%= link_to "Create the first project", new_project_path %>.</p>
+  <% else %>
+    <table class="table" data-testid="projects-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Est. Time</th>
+          <th>Creator</th>
+          <th>Members</th>
+          <th>Activity</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @projects.each do |project| %>
+          <tr data-testid="project-row-<%= project.id %>">
+            <td>
+              <%= link_to project.name, project_path(project) %>
+              <div class="hint">#<%= project.id %> · <%= project.status %></div>
+            </td>
+            <td><span class="badge"><%= project.project_type %></span></td>
+            <td><%= format_hours(project.estimated_time) %></td>
+            <td>
+              <%= project.creator&.name || "Unassigned" %>
+              <% if project.creator %>
+                <div class="hint">
+                  <% if project.creator_included_in_members? %>
+                    In members: Yes
+                  <% else %>
+                    <span class="badge badge-warn">In members: No</span>
+                  <% end %>
+                </div>
+              <% end %>
+            </td>
+            <td>
+              <% if project.members.any? %>
+                <%= project.members.map(&:name).join(", ") %>
+              <% else %>
+                <span class="hint">No members</span>
+              <% end %>
+            </td>
+            <td>
+              <%= pluralize(project.tasks.size, "task") %><br>
+              <%= pluralize(project.comments.size, "comment") %>
+            </td>
+            <td>
+              <div class="inline-actions">
+                <%= link_to "View", project_path(project), class: "btn btn-sm" %>
+                <%= link_to "Edit", edit_project_path(project), class: "btn btn-sm" %>
+                <%= button_to "Delete", project_path(project), method: :delete, class: "btn btn-sm btn-danger", form: { data: { turbo_confirm: "Delete project '#{project.name}'?" } } %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

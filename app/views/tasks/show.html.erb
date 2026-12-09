@@ -1,0 +1,34 @@
+<% content_for :title, "#{@task.title} · #{@project.name} · Minimal PM" %>
+
+<div class="page-header">
+  <div>
+    <div class="hint">
+      <%= link_to @project.name, project_path(@project) %> / Task #<%= @task.id %>
+    </div>
+    <h1><%= @task.title %></h1>
+  </div>
+  <div class="inline-actions">
+    <%= link_to "Back to Project", project_path(@project), class: "btn" %>
+    <%= button_to(@task.done? ? "Reopen" : "Mark Done", project_task_path(@project, @task, toggle: true), method: :patch, class: "btn") %>
+    <%= button_to "Delete Task", project_task_path(@project, @task), method: :delete, class: "btn btn-danger" %>
+  </div>
+</div>
+
+<section class="card" data-testid="task-details">
+  <div class="meta-grid">
+    <div class="meta-item">
+      <div class="meta-label">State</div>
+      <div class="meta-value"><span class="badge <%= @task.done? ? "badge-done" : "" %>"><%= @task.state %></span></div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Assignee</div>
+      <div class="meta-value"><%= @task.assignee&.name || "Unassigned" %></div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Project</div>
+      <div class="meta-value"><%= link_to @project.name, project_path(@project) %></div>
+    </div>
+  </div>
+
+  <%= render "comments/task_comments", project: @project, task: @task, comment: @comment, return_to: "task" %>
+</section>

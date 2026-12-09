@@ -1,0 +1,25 @@
+<% content_for :title, "#{@user.name} · Minimal PM" %>
+
+<div class="page-header">
+  <div>
+    <h1><%= @user.name %></h1>
+    <div class="hint"><%= @user.email %> · Role: <%= @user.role %></div>
+  </div>
+  <%= link_to "All Users", users_path, class: "btn" %>
+</div>
+
+<section class="card">
+  <h2>Assigned Projects (<%= @user.projects.size %>)</h2>
+  <% if @user.projects.any? %>
+    <ul class="list-clean">
+      <% @user.projects.each do |project| %>
+        <li class="list-row">
+          <%= link_to project.name, project_path(project) %>
+          <span class="badge"><%= project.project_type %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="hint">No assigned projects.</p>
+  <% end %>
+</section>

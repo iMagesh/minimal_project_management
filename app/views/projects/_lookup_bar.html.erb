@@ -1,0 +1,27 @@
+<section class="card" aria-label="Project switcher and lookup">
+  <div class="lookup-bar">
+    <%= form_with url: lookup_projects_path, method: :get, class: "lookup-form" do %>
+      <div>
+        <%= label_tag :lookup_project_name, "Lookup project by name" %>
+        <%= text_field_tag :name, params[:name] || params[:lookup_name], id: "lookup_project_name", placeholder: "e.g. Beacon Redesign or Apollo" %>
+      </div>
+      <%= submit_tag "Lookup", class: "btn" %>
+    <% end %>
+
+    <% if projects.any? %>
+      <%= form_with url: lookup_projects_path, method: :get, class: "lookup-form" do %>
+        <div>
+          <%= label_tag :switch_project_id, "Quick switcher" %>
+          <%= select_tag :project_id,
+            options_for_select(
+              projects.map { |p| [ "#{p.name} (##{p.id} · #{p.project_type})", p.id ] },
+              selected_id
+            ),
+            include_blank: "Jump to project...",
+            id: "switch_project_id" %>
+        </div>
+        <%= submit_tag "Open", class: "btn" %>
+      <% end %>
+    <% end %>
+  </div>
+</section>

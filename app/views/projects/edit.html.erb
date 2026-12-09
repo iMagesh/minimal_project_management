@@ -1,0 +1,10 @@
+<% content_for :title, "Edit #{@project.name} · Minimal PM" %>
+
+<div class="page-header">
+  <h1>Edit Project</h1>
+  <%= link_to "Back to Project", project_path(@project), class: "btn" %>
+</div>
+
+<section class="card">
+  <%= render "form", project: @project %>
+</section>

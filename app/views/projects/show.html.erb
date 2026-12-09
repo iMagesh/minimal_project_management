@@ -1,0 +1,104 @@
+<% content_for :title, "#{@project.name} · Minimal PM" %>
+
+<div class="page-header">
+  <div>
+    <h1><%= @project.name %></h1>
+    <div class="hint">Project #<%= @project.id %> · Created <%= l(@project.created_at, format: :short) %></div>
+  </div>
+  <div class="inline-actions">
+    <%= link_to "All Projects", projects_path, class: "btn" %>
+    <%= link_to "Edit Project", edit_project_path(@project), class: "btn" %>
+    <%= button_to "Delete Project", project_path(@project), method: :delete, class: "btn btn-danger", form: { data: { turbo_confirm: "Delete project '#{@project.name}' and all its tasks/comments?" } } %>
+  </div>
+</div>
+
+<%= render "projects/lookup_bar", projects: @all_projects, selected_id: @project.id %>
+
+<section class="card" data-testid="project-details">
+  <div class="meta-grid">
+    <div class="meta-item">
+      <div class="meta-label">Project Type</div>
+      <div class="meta-value" data-testid="project-type"><%= @project.project_type %></div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Estimated Time</div>
+      <div class="meta-value" data-testid="project-estimated-time"><%= format_hours(@project.estimated_time) %></div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Status</div>
+      <div class="meta-value"><%= @project.status %></div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">Creator</div>
+      <div class="meta-value" data-testid="project-creator">
+        <%= @project.creator&.name || "Unassigned" %>
+        <div class="hint" data-testid="creator-membership-status">
+          Creator in members: <strong><%= @project.creator_included_in_members? ? "Yes" : "No" %></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <strong>Members (<%= @project.members.size %>):</strong>
+    <span data-testid="project-members">
+      <% if @project.members.any? %>
+        <%= @project.members.map(&:name).join(", ") %>
+      <% else %>
+        <span class="hint">None assigned</span>
+      <% end %>
+    </span>
+  </div>
+</section>
+
+<section class="card" data-testid="project-tasks">
+  <% persisted_tasks = @project.tasks.select(&:persisted?) %>
+  <h2>Tasks (<%= persisted_tasks.size %>)</h2>
+
+  <% if persisted_tasks.any? %>
+    <% persisted_tasks.each do |task| %>
+      <article class="task-card" data-testid="task-row-<%= task.id %>">
+        <div class="task-card-header">
+          <div>
+            <strong><%= link_to task.title, project_task_path(@project, task) %></strong>
+            <span class="badge <%= task.done? ? "badge-done" : "" %>"><%= task.state %></span>
+            <div class="hint">Assignee: <%= task.assignee&.name || "Unassigned" %></div>
+          </div>
+          <div class="inline-actions">
+            <%= link_to "Open Task", project_task_path(@project, task), class: "btn btn-sm" %>
+            <%= button_to(task.done? ? "Reopen" : "Mark Done", project_task_path(@project, task, toggle: true), method: :patch, class: "btn btn-sm") %>
+            <%= button_to "Delete Task", project_task_path(@project, task), method: :delete, class: "btn btn-sm btn-danger" %>
+          </div>
+        </div>
+
+        <% task_comment = (@task_with_comment_error&.id == task.id) ? @comment : task.comments.build(author: current_user) %>
+        <%= render "comments/task_comments", project: @project, task: task, comment: task_comment, return_to: "project" %>
+      </article>
+    <% end %>
+  <% else %>
+    <p class="hint">No tasks yet.</p>
+  <% end %>
+
+  <hr>
+  <h3>Add Task</h3>
+  <%= form_with model: [ @project, @task ], html: { novalidate: true } do |f| %>
+    <% if @task.errors.any? %>
+      <div class="error-box" role="alert">
+        <%= @task.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+    <div class="form-field">
+      <%= f.label :title, "Task Title" %>
+      <%= f.text_field :title, placeholder: "e.g. Confirm milestone sign-off" %>
+    </div>
+    <div class="form-field">
+      <%= f.label :assignee_id, "Assignee" %>
+      <%= f.select :assignee_id, @users.map { |u| [ u.name, u.id ] }, { include_blank: "Unassigned" } %>
+    </div>
+    <div class="form-field">
+      <%= f.label :state, "State" %>
+      <%= f.select :state, Task::STATES.map { |s| [ s.humanize, s ] } %>
+    </div>
+    <%= f.submit "Add Task", class: "btn btn-primary" %>
+  <% end %>
+</section>

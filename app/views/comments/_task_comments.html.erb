@@ -1,0 +1,45 @@
+<div class="task-comments-block" data-testid="task-comments-<%= task.id %>">
+  <% persisted_comments = task.comments.select(&:persisted?) %>
+  <h4>Comments (<%= persisted_comments.size %>)</h4>
+
+  <% if persisted_comments.any? %>
+    <ul class="list-clean">
+      <% persisted_comments.each do |c| %>
+        <li class="list-row" data-testid="comment-row-<%= c.id %>">
+          <div>
+            <strong><%= c.author.name %></strong>
+            <span class="hint">· <%= l(c.created_at, format: :short) %></span>
+            <p style="margin: 0.2rem 0 0;"><%= c.body %></p>
+          </div>
+          <div>
+            <%= button_to "Delete", project_task_comment_path(project, task, c), method: :delete, class: "btn btn-sm btn-danger" %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="hint">No comments on this task yet.</p>
+  <% end %>
+
+  <%= form_with model: [ project, task, comment ], html: { novalidate: true, class: "task-comment-form" } do |f| %>
+    <%= hidden_field_tag :return_to, return_to if local_assigns[:return_to].present? %>
+    <% if comment.errors.any? %>
+      <div class="error-box" role="alert">
+        <%= comment.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+    <div class="comment-form-row">
+      <div>
+        <%= f.label :author_id, "Author", for: "comment_author_task_#{task.id}" %>
+        <%= f.select :author_id, @users.map { |u| [ u.name, u.id ] }, {}, { id: "comment_author_task_#{task.id}" } %>
+      </div>
+      <div class="comment-body-field">
+        <%= f.label :body, "Add comment", for: "comment_body_task_#{task.id}" %>
+        <%= f.text_field :body, id: "comment_body_task_#{task.id}", placeholder: "Comment on '#{task.title}'..." %>
+      </div>
+      <div>
+        <%= f.submit "Post Comment", class: "btn btn-sm btn-primary" %>
+      </div>
+    </div>
+  <% end %>
+</div>
