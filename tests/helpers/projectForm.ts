@@ -1,4 +1,4 @@
-import { type APIRequestContext, type Page, type Response } from '@playwright/test';
+import { type APIRequestContext, type Browser, type Page, type Response } from '@playwright/test';
 
 const SEEDED_PROJECTS = new Set(['Beacon Redesign', 'DevPortal Sandbox', 'TurboTable OSS']);
 
@@ -14,7 +14,9 @@ const CREATE_URL = (url: string) => new URL(url).pathname === '/projects';
 export function trackErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
+    if (m.type() === 'error' && !/status of (409|422)\b/.test(m.text())) {
+      errors.push(m.text());
+    }
   });
   page.on('pageerror', (e) => errors.push(String(e)));
   return errors;
@@ -55,6 +57,39 @@ export async function postProject(
 ): Promise<{ payload: string | null; res: Response }> {
   await fillProjectForm(page, opts);
   return submitProject(page);
+}
+
+export async function racePostProject(
+  browser: Browser,
+  opts: ProjectFormOpts,
+): Promise<{ resA: Response; resB: Response; errors: string[] }> {
+  const ctxA = await browser.newContext();
+  const ctxB = await browser.newContext();
+  try {
+    const [pA, pB] = await Promise.all([ctxA.newPage(), ctxB.newPage()]);
+    const errorsA = trackErrors(pA);
+    const errorsB = trackErrors(pB);
+
+    await Promise.all([fillProjectForm(pA, opts), fillProjectForm(pB, opts)]);
+    const [{ res: resA }, { res: resB }] = await Promise.all([
+      submitProject(pA),
+      submitProject(pB),
+    ]);
+
+    return { resA, resB, errors: [...errorsA, ...errorsB] };
+  } finally {
+    await Promise.all([ctxA.close(), ctxB.close()]);
+  }
+}
+
+export async function countPersistedProjects(
+  page: Page,
+  name: string | RegExp,
+): Promise<number> {
+  await page.goto('/projects');
+  await page.reload();
+  const linkOpts = typeof name === 'string' ? { name, exact: true } : { name };
+  return page.getByTestId('projects-table').getByRole('link', linkOpts).count();
 }
 
 export async function clearTestProjects(request: APIRequestContext): Promise<void> {
