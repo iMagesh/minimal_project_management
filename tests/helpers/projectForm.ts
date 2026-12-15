@@ -85,10 +85,16 @@ export async function racePostProject(
 export async function countPersistedProjects(
   page: Page,
   name: string | RegExp,
+  opts?: { caseInsensitive?: boolean },
 ): Promise<number> {
   await page.goto('/projects');
   await page.reload();
-  const linkOpts = typeof name === 'string' ? { name, exact: true } : { name };
+  const linkOpts =
+    typeof name !== 'string'
+      ? { name }
+      : opts?.caseInsensitive
+        ? { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }
+        : { name, exact: true };
   return page.getByTestId('projects-table').getByRole('link', linkOpts).count();
 }
 
